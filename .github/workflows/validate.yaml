@@ -1,0 +1,55 @@
+# Reusable validation workflow for every Blue View repository.
+name: validate
+
+on:
+  workflow_call:
+    inputs:
+      kubeconform-paths:
+        description: Space-separated directories of Kubernetes manifests; empty skips kubeconform
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yamllint
+      - run: yamllint .
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 --no-run-if-empty shellcheck
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The gitleaks GitHub Action needs a license key for organization accounts; the CLI image does not.
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose
+
+  kubeconform:
+    if: inputs.kubeconform-paths != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+      - name: Validate manifests (Cilium CRDs via the datreeio catalog)
+        env:
+          KUBE_PATHS: ${{ inputs.kubeconform-paths }}
+        run: |
+          # shellcheck disable=SC2086  # KUBE_PATHS is a space-separated list by design
+          ./kubeconform -strict -summary -ignore-missing-schemas \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            -ignore-filename-pattern 'values\.yaml$' \
+            -ignore-filename-pattern 'kustomization\.yaml$' \
+            $KUBE_PATHS

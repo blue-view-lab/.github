@@ -1,0 +1,34 @@
+# --- Kubernetes credentials and bootstrap secrets -------------------------
+kubeconfig
+*.kubeconfig
+admin.conf
+super-admin.conf
+*join-command*
+*certificate-key*
+
+# --- Keys and certificates ------------------------------------------------
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# --- SOPS / age (Phase 4) -------------------------------------------------
+*.agekey
+keys.txt
+
+# --- Local environment ----------------------------------------------------
+.env
+.env.*
+*.local.yaml
+
+# --- Editors and OS -------------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Office lock files ----------------------------------------------------
+~$*

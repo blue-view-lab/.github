@@ -1,0 +1,5 @@
+*.vsdx binary
+*.docx binary
+*.png binary
+*.sh text eol=lf
+*.cfg text eol=lf
